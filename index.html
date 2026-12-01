@@ -31,6 +31,10 @@
                 Dashboard
             </a>
 
+            <a href="#realtime" class="menu">
+                Data Real-time
+            </a>
+
             <a href="#prediksi" class="menu">
                 Prediksi AI
             </a>
@@ -255,6 +259,13 @@
 
             </div>
 
+        </section>
+
+        <!-- =====================================================
+             DATA REAL-TIME
+        ====================================================== -->
+
+        <section id="realtime" class="page">
             <section class="card realtime-table-card" aria-labelledby="realtimeTitle">
                 <div class="realtime-panel-heading">
                     <h2 id="realtimeTitle">▦ Data Real-time <small id="realtimeCount">(0 pembacaan terakhir)</small>
@@ -305,7 +316,6 @@
                     </article>
                 </div>
             </section>
-
         </section>
 
 
@@ -935,8 +945,41 @@
 
             <div class="cnn-page-heading">
                 <h2>CNN — Tingkat Kematangan Selada</h2>
-                <p>Upload foto daun selada untuk melihat segmentasi dan pengukuran lebar; prediksi fase tersedia setelah
-                    model CNN terhubung.</p>
+                <p>Hubungkan kamera ESP32-CAM atau pilih foto daun selada untuk melihat segmentasi dan pengukuran lebar.
+                </p>
+            </div>
+
+            <div class="card cnn-camera-card">
+                <div class="cnn-camera-header">
+                    <div>
+                        <h3>Kamera Tanaman</h3>
+                        <p>ESP32-CAM sebagai sumber gambar untuk analisis tanaman.</p>
+                    </div>
+                    <span id="statusKameraCNN" class="cnn-camera-status">Belum Terhubung</span>
+                </div>
+
+                <div class="cnn-camera-preview">
+                    <img id="streamKameraCNN" alt="Tampilan kamera ESP32-CAM" hidden>
+                    <div id="placeholderKameraCNN" class="cnn-camera-placeholder">
+                        <span aria-hidden="true">📷</span>
+                        <strong>Kamera Belum Terhubung</strong>
+                        <small>Masukkan IP ESP32-CAM untuk menampilkan kamera.</small>
+                    </div>
+                </div>
+
+                <div class="cnn-camera-controls">
+                    <label for="ipKameraCNN">IP ESP32-CAM</label>
+                    <div class="cnn-camera-actions">
+                        <input id="ipKameraCNN" type="text" inputmode="url" autocomplete="url"
+                            placeholder="Contoh: 192.168.1.50" aria-describedby="pesanKameraCNN">
+                        <button id="hubungkanKameraCNN" type="button">🔗 Hubungkan Kamera</button>
+                        <button id="ambilFotoKameraCNN" type="button" disabled>📷 Ambil Foto</button>
+                        <button id="pilihFotoKameraCNN" type="button">🖼 Pilih Foto</button>
+                    </div>
+                </div>
+                <p id="pesanKameraCNN" class="cnn-camera-message" role="status" aria-live="polite">
+                    Masukkan alamat IP kamera untuk memulai koneksi.
+                </p>
             </div>
 
             <div class="card cnn-workspace">
