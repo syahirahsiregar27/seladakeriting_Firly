@@ -3057,6 +3057,210 @@ body.light-mode .cnn-conclusion p {
     line-height: 1.6;
 }
 
+.cnn-camera-card {
+    padding: 21px;
+    margin-bottom: 20px;
+}
+
+.cnn-camera-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.cnn-camera-header h3 {
+    margin: 0 0 5px;
+    font-size: 18px;
+}
+
+.cnn-camera-header p,
+.cnn-camera-message {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.cnn-camera-status {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 11px;
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--card) 76%, var(--muted));
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.cnn-camera-status::before {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--muted);
+    content: "";
+}
+
+.cnn-camera-status.is-connected {
+    color: var(--green);
+}
+
+.cnn-camera-status.is-connected::before {
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+}
+
+.cnn-camera-status.is-connecting {
+    color: #e6c63b;
+}
+
+.cnn-camera-status.is-connecting::before {
+    background: #e6c63b;
+}
+
+.cnn-camera-status.is-error {
+    color: #e98282;
+}
+
+.cnn-camera-status.is-error::before {
+    background: #e25252;
+}
+
+.cnn-camera-preview {
+    display: flex;
+    min-height: 300px;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 13px;
+    background: #101827;
+}
+
+.cnn-camera-preview>img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 300px;
+    max-height: 450px;
+    object-fit: contain;
+}
+
+.cnn-camera-preview>img[hidden],
+.cnn-camera-placeholder[hidden] {
+    display: none;
+}
+
+.cnn-camera-placeholder {
+    display: flex;
+    min-height: 300px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 24px;
+    color: #f3f5f7;
+    text-align: center;
+}
+
+.cnn-camera-placeholder>span {
+    color: #a4adbb;
+    font-size: 44px;
+}
+
+.cnn-camera-placeholder small {
+    color: #9aa8bb;
+}
+
+.cnn-camera-controls {
+    margin-top: 16px;
+}
+
+.cnn-camera-controls>label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.cnn-camera-actions {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) auto auto auto;
+    gap: 10px;
+}
+
+.cnn-camera-actions input {
+    min-width: 0;
+    padding: 11px 13px;
+    border: 1px solid var(--card-border);
+    border-radius: 9px;
+    background: var(--background);
+    color: var(--text);
+    font: inherit;
+}
+
+.cnn-camera-actions button {
+    padding: 10px 13px;
+    border: 1px solid var(--card-border);
+    border-radius: 9px;
+    background: var(--card);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.cnn-camera-actions button:first-of-type {
+    background: var(--green-dark);
+    color: #fff;
+}
+
+.cnn-camera-actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.cnn-camera-message {
+    min-height: 16px;
+    margin-top: 9px;
+}
+
+@media (max-width: 900px) {
+    .cnn-camera-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cnn-camera-actions input {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 480px) {
+    .cnn-camera-header {
+        flex-direction: column;
+    }
+
+    .cnn-camera-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .cnn-camera-actions input {
+        grid-column: auto;
+    }
+
+    .cnn-camera-preview,
+    .cnn-camera-placeholder {
+        min-height: 220px;
+    }
+
+    .cnn-camera-preview>img {
+        min-height: 220px;
+    }
+}
+
 @media (max-width: 760px) {
     .cnn-prediction-layout {
         grid-template-columns: 1fr;
