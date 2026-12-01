@@ -1786,6 +1786,17 @@ const lebarDaunCNN = document.getElementById("lebarDaunCNN");
 const catatanPrediksiCNN = document.getElementById("catatanPrediksiCNN");
 const hasilHamaCNN = document.getElementById("hasilHamaCNN");
 let cnnImageUrl = null;
+const ipKameraCNN = document.getElementById("ipKameraCNN");
+const hubungkanKameraCNN = document.getElementById("hubungkanKameraCNN");
+const ambilFotoKameraCNN = document.getElementById("ambilFotoKameraCNN");
+const pilihFotoKameraCNN = document.getElementById("pilihFotoKameraCNN");
+const streamKameraCNN = document.getElementById("streamKameraCNN");
+const placeholderKameraCNN = document.getElementById("placeholderKameraCNN");
+const statusKameraCNN = document.getElementById("statusKameraCNN");
+const pesanKameraCNN = document.getElementById("pesanKameraCNN");
+let alamatKameraCNN = null;
+let kameraTerhubung = false;
+let timerKoneksiKameraCNN = null;
 
 function gambarGrafikKematangan() {
     const canvas = document.getElementById("grafikKematanganCNN");
@@ -1919,62 +1930,199 @@ function bersihkanGambarCNN() {
     if (hapusGambarCNN) hapusGambarCNN.hidden = true;
 }
 
-if (uploadFoto) {
-    uploadFoto.addEventListener("change", function () {
-        const file = this.files && this.files[0];
-        if (!file) return;
+function prosesGambarCNN(file) {
+    if (!file) return;
 
-        if (!["image/jpeg", "image/png"].includes(file.type)) {
-            alert("Silakan pilih gambar JPG atau PNG.");
+    if (!["image/jpeg", "image/png"].includes(file.type)) {
+        alert("Silakan pilih gambar JPG atau PNG.");
+        bersihkanGambarCNN();
+        return;
+    }
+
+    if (cnnImageUrl) URL.revokeObjectURL(cnnImageUrl);
+    cnnImageUrl = URL.createObjectURL(file);
+
+    const image = new Image();
+    image.onload = function () {
+        try {
+            if (previewGambar) {
+                previewGambar.src = cnnImageUrl;
+                previewGambar.style.display = "block";
+            }
+            if (previewAsliKosong) previewAsliKosong.hidden = true;
+
+            const measuredWidth = gambarSegmentasi(image);
+            if (segmentasiGambar) segmentasiGambar.style.display = "block";
+            if (previewSegmentasiKosong) previewSegmentasiKosong.hidden = true;
+            if (lebarDaunCNN) {
+                lebarDaunCNN.textContent = measuredWidth ? `${measuredWidth} px` : "-- px";
+            }
+            if (hasilDeteksi) {
+                hasilDeteksi.textContent = measuredWidth
+                    ? "Segmentasi warna selesai. Lebar objek hijau terukur dalam piksel."
+                    : "Gambar dimuat, tetapi area hijau tidak terdeteksi.";
+            }
+            if (statusPrediksiCNN) statusPrediksiCNN.textContent = "Gambar dimuat";
+            if (statusHamaCNN) statusHamaCNN.textContent = "Model belum terhubung";
+            if (catatanPrediksiCNN) {
+                catatanPrediksiCNN.textContent = "Prediksi fase panen memerlukan model CNN terlatih yang belum terhubung ke aplikasi.";
+            }
+            if (hasilHamaCNN) {
+                hasilHamaCNN.textContent = "Segmentasi warna tersedia. Klasifikasi hama & penyakit memerlukan model terlatih.";
+            }
+            if (hapusGambarCNN) hapusGambarCNN.hidden = false;
+        } catch (error) {
+            console.error("Gagal memproses gambar CNN:", error);
+            if (hasilDeteksi) hasilDeteksi.textContent = error.message;
             bersihkanGambarCNN();
+            if (hasilDeteksi) hasilDeteksi.textContent = error.message;
+        }
+    };
+    image.onerror = function () {
+        bersihkanGambarCNN();
+        if (hasilDeteksi) hasilDeteksi.textContent = "Gambar tidak dapat dibuka. Coba pilih file JPG atau PNG lain.";
+    };
+    image.src = cnnImageUrl;
+}
+
+function ubahStatusKameraCNN(label, status) {
+    if (!statusKameraCNN) return;
+    statusKameraCNN.textContent = label;
+    statusKameraCNN.classList.remove("is-connected", "is-connecting", "is-error");
+    if (status) statusKameraCNN.classList.add(status);
+}
+
+function buatAlamatKameraCNN() {
+    const nilai = ipKameraCNN ? ipKameraCNN.value.trim() : "";
+    if (!nilai) throw new Error("Masukkan IP ESP32-CAM terlebih dahulu.");
+
+    let alamat;
+    try {
+        alamat = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(nilai) ? nilai : `http://${nilai}`);
+    } catch {
+        throw new Error("Alamat IP kamera tidak valid.");
+    }
+
+    if (alamat.protocol !== "http:" || !alamat.hostname || alamat.username || alamat.password ||
+        (alamat.pathname !== "/" && alamat.pathname !== "") || alamat.search || alamat.hash) {
+        throw new Error("Masukkan IP atau alamat HTTP ESP32-CAM tanpa path tambahan.");
+    }
+    return alamat;
+}
+
+function hentikanStreamKameraCNN() {
+    if (timerKoneksiKameraCNN) {
+        clearTimeout(timerKoneksiKameraCNN);
+        timerKoneksiKameraCNN = null;
+    }
+    if (streamKameraCNN) {
+        streamKameraCNN.onload = null;
+        streamKameraCNN.onerror = null;
+        streamKameraCNN.removeAttribute("src");
+        streamKameraCNN.hidden = true;
+    }
+    if (placeholderKameraCNN) placeholderKameraCNN.hidden = false;
+    kameraTerhubung = false;
+    alamatKameraCNN = null;
+    if (ambilFotoKameraCNN) ambilFotoKameraCNN.disabled = true;
+}
+
+if (hubungkanKameraCNN) {
+    hubungkanKameraCNN.addEventListener("click", function () {
+        if (kameraTerhubung) {
+            hentikanStreamKameraCNN();
+            hubungkanKameraCNN.textContent = "🔗 Hubungkan Kamera";
+            ubahStatusKameraCNN("Belum Terhubung", "");
+            if (pesanKameraCNN) pesanKameraCNN.textContent = "Koneksi kamera diputus.";
             return;
         }
 
-        if (cnnImageUrl) URL.revokeObjectURL(cnnImageUrl);
-        cnnImageUrl = URL.createObjectURL(file);
+        let alamat;
+        try {
+            alamat = buatAlamatKameraCNN();
+        } catch (error) {
+            ubahStatusKameraCNN("Alamat Tidak Valid", "is-error");
+            if (pesanKameraCNN) pesanKameraCNN.textContent = error.message;
+            return;
+        }
 
-        const image = new Image();
-        image.onload = function () {
-            try {
-                if (previewGambar) {
-                    previewGambar.src = cnnImageUrl;
-                    previewGambar.style.display = "block";
-                }
-                if (previewAsliKosong) previewAsliKosong.hidden = true;
+        hentikanStreamKameraCNN();
+        const alamatStream = new URL("/stream", alamat);
+        if (!alamat.port) alamatStream.port = "81";
+        alamatKameraCNN = alamat;
+        ubahStatusKameraCNN("Menghubungkan...", "is-connecting");
+        hubungkanKameraCNN.disabled = true;
+        hubungkanKameraCNN.textContent = "Menghubungkan...";
+        if (pesanKameraCNN) pesanKameraCNN.textContent = "Sedang mencoba menghubungkan ke ESP32-CAM...";
 
-                const measuredWidth = gambarSegmentasi(image);
-                if (segmentasiGambar) segmentasiGambar.style.display = "block";
-                if (previewSegmentasiKosong) previewSegmentasiKosong.hidden = true;
-                if (lebarDaunCNN) {
-                    lebarDaunCNN.textContent = measuredWidth ? `${measuredWidth} px` : "-- px";
-                }
-                if (hasilDeteksi) {
-                    hasilDeteksi.textContent = measuredWidth
-                        ? "Segmentasi warna selesai. Lebar objek hijau terukur dalam piksel."
-                        : "Gambar dimuat, tetapi area hijau tidak terdeteksi.";
-                }
-                if (statusPrediksiCNN) statusPrediksiCNN.textContent = "Gambar dimuat";
-                if (statusHamaCNN) statusHamaCNN.textContent = "Model belum terhubung";
-                if (catatanPrediksiCNN) {
-                    catatanPrediksiCNN.textContent = "Prediksi fase panen memerlukan model CNN terlatih yang belum terhubung ke aplikasi.";
-                }
-                if (hasilHamaCNN) {
-                    hasilHamaCNN.textContent = "Segmentasi warna tersedia. Klasifikasi hama & penyakit memerlukan model terlatih.";
-                }
-                if (hapusGambarCNN) hapusGambarCNN.hidden = false;
-            } catch (error) {
-                console.error("Gagal memproses gambar CNN:", error);
-                if (hasilDeteksi) hasilDeteksi.textContent = error.message;
-                bersihkanGambarCNN();
-                if (hasilDeteksi) hasilDeteksi.textContent = error.message;
+        const gagalKoneksi = () => {
+            hentikanStreamKameraCNN();
+            hubungkanKameraCNN.disabled = false;
+            hubungkanKameraCNN.textContent = "🔗 Hubungkan Kamera";
+            ubahStatusKameraCNN("Belum Terhubung", "is-error");
+            if (pesanKameraCNN) {
+                pesanKameraCNN.textContent = "Kamera tidak dapat diakses. Periksa IP, jaringan, dan endpoint /stream.";
             }
         };
-        image.onerror = function () {
-            if (hasilDeteksi) hasilDeteksi.textContent = "Gambar tidak dapat dibuka. Coba pilih file JPG atau PNG lain.";
-            bersihkanGambarCNN();
-            if (hasilDeteksi) hasilDeteksi.textContent = "Gambar tidak dapat dibuka. Coba pilih file JPG atau PNG lain.";
+
+        streamKameraCNN.onload = function () {
+            if (timerKoneksiKameraCNN) {
+                clearTimeout(timerKoneksiKameraCNN);
+                timerKoneksiKameraCNN = null;
+            }
+            kameraTerhubung = true;
+            streamKameraCNN.hidden = false;
+            if (placeholderKameraCNN) placeholderKameraCNN.hidden = true;
+            hubungkanKameraCNN.disabled = false;
+            hubungkanKameraCNN.textContent = "Putuskan Kamera";
+            if (ambilFotoKameraCNN) ambilFotoKameraCNN.disabled = false;
+            ubahStatusKameraCNN("Terhubung", "is-connected");
+            if (pesanKameraCNN) pesanKameraCNN.textContent = "Kamera terhubung. Ambil foto untuk menganalisis gambar.";
         };
-        image.src = cnnImageUrl;
+        streamKameraCNN.onerror = gagalKoneksi;
+        timerKoneksiKameraCNN = setTimeout(gagalKoneksi, 10000);
+        streamKameraCNN.src = alamatStream.href;
+    });
+}
+
+if (ambilFotoKameraCNN) {
+    ambilFotoKameraCNN.addEventListener("click", async function () {
+        if (!kameraTerhubung || !alamatKameraCNN) return;
+
+        ambilFotoKameraCNN.disabled = true;
+        if (pesanKameraCNN) pesanKameraCNN.textContent = "Sedang mengambil foto dari kamera...";
+        try {
+            const response = await fetch(new URL("/capture", alamatKameraCNN), { cache: "no-store" });
+            if (!response.ok) throw new Error(`Kamera merespons HTTP ${response.status}.`);
+
+            const blob = await response.blob();
+            if (!["image/jpeg", "image/png"].includes(blob.type)) {
+                throw new Error("Endpoint /capture tidak mengirim gambar JPG atau PNG.");
+            }
+
+            if (uploadFoto) uploadFoto.value = "";
+            prosesGambarCNN(new File([blob], `foto-esp32-${Date.now()}.${blob.type === "image/png" ? "png" : "jpg"}`, {
+                type: blob.type
+            }));
+            if (pesanKameraCNN) pesanKameraCNN.textContent = "Foto berhasil diambil dan dikirim ke analisis CNN.";
+        } catch (error) {
+            console.error("Gagal mengambil foto dari ESP32-CAM:", error);
+            if (pesanKameraCNN) {
+                pesanKameraCNN.textContent = `Gagal mengambil foto. Pastikan endpoint /capture aktif dan CORS kamera mengizinkan akses browser. ${error.message}`;
+            }
+        } finally {
+            ambilFotoKameraCNN.disabled = !kameraTerhubung;
+        }
+    });
+}
+
+if (pilihFotoKameraCNN && uploadFoto) {
+    pilihFotoKameraCNN.addEventListener("click", () => uploadFoto.click());
+}
+
+if (uploadFoto) {
+    uploadFoto.addEventListener("change", function () {
+        prosesGambarCNN(this.files && this.files[0]);
     });
 }
 
@@ -1993,260 +2141,3 @@ window.addEventListener("resize", gambarGrafikKematangan);
 console.log(
     "SeladaDar Script berhasil dimuat."
 );
-
-
-// ==========================================================
-// 24. FIREBASE REALTIME DATABASE - REST API
-// Koneksi menggunakan URL database saja (tanpa Firebase SDK).
-// Interface dan style asli tidak diubah.
-// ==========================================================
-
-const FIREBASE_DATABASE_URL =
-    "https://selada-a9428-default-rtdb.asia-southeast1.firebasedatabase.app/";
-
-// Polling REST API untuk membaca perubahan data terbaru.
-// Ubah interval bila diperlukan (dalam milidetik).
-const FIREBASE_POLL_INTERVAL = 3000;
-
-// Path default yang didukung:
-// /sensor/latest.json atau data sensor langsung pada root database.
-// Pembacaan root membantu menyesuaikan beberapa bentuk struktur database.
-let firebaseLastSensorSignature = "";
-let firebaseLastLstmSignature = "";
-let firebaseLastHistorySignature = "";
-let firebaseReadInProgress = false;
-let firebasePumpStatusReceived = false;
-
-function firebaseCariObjekSensor(root) {
-    if (!root || typeof root !== "object") return null;
-
-    const candidates = [
-        root.sensor?.latest,
-        root.sensor?.current,
-        root.sensor?.data,
-        root.latest,
-        root.current,
-        root.data?.latest,
-        root.data?.sensor,
-        root.readings?.latest,
-        root
-    ];
-
-    const aliases = [
-        "suhu", "temperature", "suhuUdara",
-        "kelembapanUdara", "humidity", "airHumidity",
-        "kelembapanTanah", "soilMoisture", "soil_moisture",
-        "moisture"
-    ];
-
-    for (const candidate of candidates) {
-        if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) continue;
-        if (aliases.some(key => candidate[key] !== undefined && candidate[key] !== null)) {
-            return candidate;
-        }
-    }
-
-    return null;
-}
-
-function firebaseNormalisasiSensor(raw) {
-    if (!raw) return null;
-
-    const ambil = (...keys) => {
-        for (const key of keys) {
-            if (raw[key] !== undefined && raw[key] !== null && raw[key] !== "") {
-                const value = Number(raw[key]);
-                if (Number.isFinite(value)) return value;
-            }
-        }
-        return undefined;
-    };
-
-    const result = {
-        suhu: ambil("suhu", "temperature", "suhuUdara", "temp"),
-        kelembapanUdara: ambil("kelembapanUdara", "humidity", "airHumidity", "kelembapan_udara"),
-        kelembapanTanah: ambil("kelembapanTanah", "soilMoisture", "soil_moisture", "moisture", "kelembapan_tanah")
-    };
-
-    if (
-        result.suhu === undefined &&
-        result.kelembapanUdara === undefined &&
-        result.kelembapanTanah === undefined
-    ) return null;
-
-    return result;
-}
-
-function firebaseAmbilStatusPompa(root, rawSensor) {
-    const candidates = [
-        root?.control?.pompa,
-        root?.kontrol?.pompa,
-        root?.pompa,
-        root?.pump,
-        rawSensor?.pompa,
-        rawSensor?.pump,
-        rawSensor?.statusPompa
-    ];
-
-    for (const value of candidates) {
-        if (value === undefined || value === null) continue;
-
-        const status = typeof value === "object"
-            ? (value.status ?? value.state ?? value.on ?? value.isOn)
-            : value;
-
-        if (typeof status === "boolean") return status;
-        if (typeof status === "number") return status !== 0;
-
-        if (typeof status === "string") {
-            const normal = status.trim().toLowerCase();
-            if (["on", "nyala", "aktif", "true", "1"].includes(normal)) return true;
-            if (["off", "mati", "nonaktif", "false", "0"].includes(normal)) return false;
-        }
-    }
-    return null;
-}
-
-function firebaseAmbilTimestamp(raw) {
-    const value = raw?.timestamp ?? raw?.time ?? raw?.waktu ?? raw?.createdAt ?? raw?.updatedAt;
-    if (value === undefined || value === null) return new Date();
-
-    if (typeof value === "number") {
-        return new Date(value < 1000000000000 ? value * 1000 : value);
-    }
-
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-}
-
-function firebaseProsesHistory(root) {
-    const source =
-        root?.sensor?.history ??
-        root?.history ??
-        root?.riwayat ??
-        root?.readings ??
-        null;
-
-    if (!source || typeof source !== "object") return;
-
-    const entries = Array.isArray(source)
-        ? source
-        : Object.entries(source).map(([key, value]) => ({
-            ...(value && typeof value === "object" ? value : {}),
-            _firebaseKey: key
-        }));
-
-    if (!entries.length) return;
-
-    const signature = JSON.stringify(entries.slice(-REALTIME_HISTORY_LIMIT));
-    if (signature === firebaseLastHistorySignature) return;
-    firebaseLastHistorySignature = signature;
-
-    const mapped = entries.slice(-REALTIME_HISTORY_LIMIT).map(item => {
-        const raw = item && typeof item === "object" ? item : {};
-        const sensor = firebaseNormalisasiSensor(raw) || {};
-        const pump = firebaseAmbilStatusPompa({ pompa: raw.pompa ?? raw.pump }, raw);
-
-        return {
-            timestamp: firebaseAmbilTimestamp(raw),
-            kelembapanTanah: sensor.kelembapanTanah ?? null,
-            suhu: sensor.suhu ?? null,
-            kelembapanUdara: sensor.kelembapanUdara ?? null,
-            pompa: pump === null ? (raw.pompa ?? raw.pump ?? "--") : (pump ? "ON" : "OFF"),
-            status: (
-                sensor.kelembapanTanah !== undefined &&
-                sensor.kelembapanTanah >= BATAS_POMPA_ON &&
-                sensor.kelembapanTanah <= BATAS_POMPA_OFF
-            ) ? "Normal" : "Perlu perhatian"
-        };
-    });
-
-    realtimeHistory.splice(0, realtimeHistory.length, ...mapped);
-    realtimeChartHistory.splice(0, realtimeChartHistory.length, ...mapped.slice(-REALTIME_CHART_HISTORY_LIMIT));
-    renderPembacaanRealTime();
-}
-
-function firebaseProsesLSTM(root) {
-    const candidates = [
-        root?.lstm,
-        root?.prediksi?.lstm,
-        root?.predictions?.lstm,
-        root?.ai?.lstm
-    ];
-
-    const data = candidates.find(item =>
-        item && typeof item === "object" && Array.isArray(item.predictions)
-    );
-
-    if (!data) return;
-
-    const signature = JSON.stringify(data);
-    if (signature === firebaseLastLstmSignature) return;
-    firebaseLastLstmSignature = signature;
-    updateLSTMData(data);
-}
-
-async function firebaseBacaDatabase() {
-    if (firebaseReadInProgress) return;
-    firebaseReadInProgress = true;
-
-    try {
-        const response = await fetch(`${FIREBASE_DATABASE_URL}/.json`, {
-            method: "GET",
-            cache: "no-store"
-        });
-
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-
-        const root = await response.json();
-        if (!root || typeof root !== "object") {
-            console.info("Firebase terhubung, tetapi database belum berisi data sensor.");
-            return;
-        }
-
-        const rawSensor = firebaseCariObjekSensor(root);
-        const sensor = firebaseNormalisasiSensor(rawSensor);
-
-        if (sensor) {
-            const signature = JSON.stringify(sensor);
-            if (signature !== firebaseLastSensorSignature) {
-                firebaseLastSensorSignature = signature;
-                updateSensorData(sensor);
-            }
-        }
-
-        const statusPompa = firebaseAmbilStatusPompa(root, rawSensor);
-        if (statusPompa !== null) {
-            firebasePumpStatusReceived = true;
-            pompaMenyala = statusPompa;
-            updateTampilanPompa();
-        } else if (!firebasePumpStatusReceived) {
-            // Jangan menampilkan status pompa hasil simulasi lokal sebagai status perangkat.
-            const statusDetail = document.getElementById("statusPompaDetail");
-            const indikator = document.getElementById("indikatorPompa");
-            const keterangan = document.getElementById("keteranganModePompa");
-            if (statusDetail) statusDetail.textContent = "Menunggu status pompa dari ESP32";
-            if (indikator) indikator.textContent = "Status belum diterima";
-            if (keterangan) keterangan.textContent = "Status pompa akan tampil setelah ESP32 mengirimkannya ke Firebase.";
-        }
-
-        firebaseProsesHistory(root);
-        firebaseProsesLSTM(root);
-
-        console.info("Data Firebase berhasil dibaca.");
-    } catch (error) {
-        console.error("Gagal membaca Firebase Realtime Database:", error);
-    } finally {
-        firebaseReadInProgress = false;
-    }
-}
-
-// Mulai membaca database setelah seluruh fungsi interface tersedia.
-firebaseBacaDatabase();
-setInterval(firebaseBacaDatabase, FIREBASE_POLL_INTERVAL);
-
-// Fungsi dapat dipanggil dari console browser untuk tes manual.
-window.firebaseBacaDatabase = firebaseBacaDatabase;
-
