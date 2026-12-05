@@ -12,7 +12,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
-<body>
+<body class="light-mode">
 
     <!-- =====================================================
          SIDEBAR
@@ -45,6 +45,10 @@
 
             <a href="#cnn" class="menu">
                 Model CNN
+            </a>
+
+            <a href="#history" class="menu">
+                History
             </a>
 
         </nav>
@@ -1054,6 +1058,42 @@
                     pasti; pastikan dengan pengamatan langsung.</small>
             </div>
 
+        </section>
+
+        <!-- =====================================================
+             HISTORY
+        ====================================================== -->
+
+        <section id="history" class="page">
+            <section class="card history-card" aria-labelledby="historyTitle">
+                <div class="history-heading">
+                    <div>
+                        <h2 id="historyTitle">History</h2>
+                        <p>Riwayat data sensor dan hasil analisis gambar.</p>
+                    </div>
+                    <div class="history-actions">
+                        <input id="historySearch" type="search" placeholder="Cari..." aria-label="Cari riwayat">
+                        <button id="historyExport" class="history-button history-export" type="button">Export CSV</button>
+                        <button id="historyDelete" class="history-button history-delete" type="button">Hapus</button>
+                    </div>
+                </div>
+
+                <div class="history-tabs" role="tablist" aria-label="Jenis riwayat">
+                    <button class="history-tab active" id="historySensorTab" type="button" role="tab"
+                        aria-selected="true" aria-controls="historyTablePanel" data-history-type="sensor">Data Sensor</button>
+                    <button class="history-tab" id="historyCnnTab" type="button" role="tab"
+                        aria-selected="false" aria-controls="historyTablePanel" data-history-type="cnn">Hasil CNN</button>
+                </div>
+
+                <p class="history-count" id="historyCount" aria-live="polite"></p>
+                <div class="history-table-wrap" id="historyTablePanel" role="tabpanel" aria-labelledby="historySensorTab">
+                    <table class="history-table">
+                        <thead id="historyTableHead"></thead>
+                        <tbody id="historyTableBody"></tbody>
+                    </table>
+                </div>
+                <p class="history-message" id="historyMessage" role="status" hidden></p>
+            </section>
         </section>
 
 
